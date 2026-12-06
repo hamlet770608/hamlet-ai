@@ -1,0 +1,12 @@
+HAMLET AI — paquete PWA inicial
+
+Contenido:
+- index.html: interfaz existente de prueba (voz y texto).
+- manifest.webmanifest: datos para instalar la web como aplicación.
+- sw.js: caché básica para recursos estáticos.
+- icons/: iconos de la aplicación.
+
+IMPORTANTE:
+Esta es una primera versión instalable de la interfaz. El motor de IA aún no está conectado.
+No recibe ni envía mensajes de WhatsApp/Facebook/Instagram, no lee notificaciones y no controla otras aplicaciones.
+Para probar la instalación, publica estos archivos en la raíz del repositorio GitHub Pages y abre la URL HTTPS.

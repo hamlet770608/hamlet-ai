@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>HAMLET AI</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#111d30;--line:#263750;--blue:#39b8f4;--text:#edf5ff;--muted:#9db0c8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 0,#173453 0,#0b1220 46%);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;min-height:100vh}
+main{max-width:720px;margin:auto;min-height:100vh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom)}
+header{text-align:center;padding:34px 10px 22px}.mark{width:76px;height:76px;border:1px solid #367da7;border-radius:24px;margin:0 auto 14px;display:grid;place-items:center;background:linear-gradient(145deg,#173d5a,#102238);box-shadow:0 0 34px #168bd033;color:#7bd5ff;font-size:29px;font-weight:800;letter-spacing:1px}
+h1{font-size:28px;letter-spacing:2px;margin:0;color:#7bd5ff}header p{color:var(--muted);margin:8px 0 0;font-size:14px}
+.status{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:7px 12px;border:1px solid var(--line);border-radius:30px;color:#b9cbe0;font-size:12px}.dot{width:7px;height:7px;border-radius:50%;background:#61d69b}
+.chat{flex:1;min-height:220px;border:1px solid var(--line);border-radius:20px;background:#0e1929cc;padding:16px;overflow:auto}
+.msg{max-width:88%;padding:12px 14px;border-radius:16px;margin:0 0 12px;line-height:1.45;font-size:14px;white-space:pre-wrap}.bot{background:#172b42;border:1px solid #29445f;border-bottom-left-radius:5px}.user{background:#126da1;margin-left:auto;border-bottom-right-radius:5px}
+.controls{padding:18px 0 24px}.micwrap{display:flex;justify-content:center;margin:4px 0 18px}.mic{width:76px;height:76px;border:0;border-radius:50%;background:linear-gradient(145deg,#39b8f4,#1676b7);color:white;font-size:29px;box-shadow:0 8px 28px #168bd044}.mic.listening{background:linear-gradient(145deg,#e18b55,#b94c48);animation:pulse 1.3s infinite}@keyframes pulse{50%{box-shadow:0 0 0 13px #e18b5522}}
+.hint{text-align:center;color:var(--muted);font-size:12px;margin:0 0 14px}.entry{display:flex;gap:8px}.entry input{min-width:0;flex:1;background:#111d30;border:1px solid var(--line);border-radius:14px;padding:14px;color:var(--text);font-size:15px;outline:none}.entry button,.secondary{border:1px solid #2e739b;background:#153b59;color:#dff5ff;border-radius:14px;padding:0 16px;font-weight:650}
+.tools{display:flex;justify-content:center;gap:10px;margin-top:12px}.secondary{padding:10px 14px;font-size:12px;background:#111d30;border-color:var(--line);color:#c6d6e8}
+footer{text-align:center;color:#70859e;font-size:11px;padding:0 0 12px}
+</style>
+
+<meta name="theme-color" content="#0b1220">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png" sizes="192x192">
+\n</head>
+<body>
+<main>
+<header>
+ <div class="mark">H</div>
+ <h1>HAMLET AI</h1>
+ <p>Tu asistente personal inteligente</p>
+ <div class="status"><span class="dot"></span><span id="status">Interfaz inicial preparada</span></div>
+</header>
+<section class="chat" id="chat" aria-live="polite">
+ <div class="msg bot">Hola. Soy HAMLET AI. Esta es nuestra versión de prueba. Puedes probar la escritura, el reconocimiento y la reproducción de voz. El motor de inteligencia artificial todavía no está conectado.</div>
+</section>
+<section class="controls">
+ <div class="micwrap"><button class="mic" id="mic" type="button" aria-label="Iniciar reconocimiento de voz">🎙</button></div>
+ <p class="hint" id="hint">Pulsa el micrófono y habla. Vuelve a pulsarlo para detener la escucha.</p>
+ <form class="entry" id="form">
+  <input id="message" autocomplete="off" placeholder="Escribe un mensaje..." aria-label="Mensaje">
+  <button type="submit">Enviar</button>
+ </form>
+ <div class="tools">
+  <button class="secondary" id="speak" type="button">🔊 Probar voz</button>
+  <button class="secondary" id="clear" type="button">Limpiar conversación</button>
+ </div>
+</section>
+<footer>Prototipo local · HAMLET AI · Versión de prueba</footer>
+</main>
+<script>
+const chat = document.getElementById('chat');
+const statusEl = document.getElementById('status');
+const hint = document.getElementById('hint');
+const mic = document.getElementById('mic');
+const message = document.getElementById('message');
+const form = document.getElementById('form');
+
+function add(text, who) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + who;
+  d.textContent = text;
+  chat.appendChild(d);
+  chat.scrollTop = chat.scrollHeight;
+}
+function reply() {
+  add('He recibido tu mensaje. La interfaz funciona, pero todavía no estoy conectada a un servicio de inteligencia artificial. Ese será el siguiente paso.', 'bot');
+}
+form.addEventListener('submit', e => {
+  e.preventDefault();
+  const value = message.value.trim();
+  if (!value) return;
+  add(value, 'user');
+  message.value = '';
+  reply();
+});
+
+function say(text) {
+  if (!('speechSynthesis' in window)) {
+    hint.textContent = 'Este navegador no ofrece reproducción de voz.';
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = 'es-ES';
+  utterance.rate = 0.94;
+  const voices = window.speechSynthesis.getVoices();
+  const voice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('es'));
+  if (voice) utterance.voice = voice;
+  window.speechSynthesis.speak(utterance);
+}
+document.getElementById('speak').addEventListener('click', () => {
+  say('Hola. Soy Hamlet AI. Estamos preparando mi primera versión en tu teléfono.');
+});
+document.getElementById('clear').addEventListener('click', () => {
+  chat.innerHTML = '';
+  add('Conversación limpia. Seguimos construyendo HAMLET AI.', 'bot');
+});
+
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null;
+let listening = false;
+
+function setListening(active) {
+  listening = active;
+  mic.classList.toggle('listening', active);
+  mic.setAttribute('aria-label', active ? 'Detener reconocimiento de voz' : 'Iniciar reconocimiento de voz');
+  statusEl.textContent = active ? 'Escuchando' : 'Interfaz inicial preparada';
+  if (!active && hint.textContent === 'Te escucho…') {
+    hint.textContent = 'La escucha terminó. Puedes volver a hablar o escribir un mensaje.';
+  }
+}
+
+if (SpeechRecognition) {
+  recognition = new SpeechRecognition();
+  recognition.lang = 'es-ES'; // Variante española más ampliamente disponible que es-CU
+  recognition.continuous = false;
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+
+  recognition.onstart = () => {
+    setListening(true);
+    hint.textContent = 'Te escucho… Habla ahora.';
+  };
+
+  recognition.onresult = event => {
+    let transcript = '';
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      if (event.results[i].isFinal) transcript += event.results[i][0].transcript;
+    }
+    transcript = transcript.trim();
+    if (transcript) {
+      message.value = transcript;
+      hint.textContent = 'Texto reconocido. Enviando mensaje de prueba…';
+      form.requestSubmit();
+    } else {
+      hint.textContent = 'No se detectaron palabras. Pulsa el micrófono e inténtalo otra vez.';
+    }
+  };
+
+  recognition.onerror = event => {
+    setListening(false);
+    const messages = {
+      'not-allowed': 'Chrome no autorizó el reconocimiento. Revisa el permiso del micrófono del sitio.',
+      'service-not-allowed': 'El servicio de reconocimiento de voz no está disponible para esta página.',
+      'no-speech': 'No detecté voz. Habla después de pulsar el micrófono.',
+      'network': 'El servicio de reconocimiento necesita conexión a Internet. Comprueba la conexión e inténtalo de nuevo.',
+      'audio-capture': 'No se pudo acceder al micrófono. Comprueba que otra aplicación no lo esté usando.'
+    };
+    hint.textContent = messages[event.error] || ('Error de reconocimiento: ' + event.error + '. Pulsa el micrófono para intentar de nuevo.');
+  };
+
+  recognition.onend = () => {
+    setListening(false);
+  };
+
+  mic.addEventListener('click', () => {
+    if (listening) {
+      try { recognition.stop(); }
+      catch (error) { setListening(false); }
+      return;
+    }
+    hint.textContent = 'Preparando el micrófono…';
+    try { recognition.start(); }
+    catch (error) {
+      setListening(false);
+      hint.textContent = 'No se pudo iniciar la escucha. Espera un momento y vuelve a pulsar.';
+    }
+  });
+} else {
+  mic.addEventListener('click', () => {
+    setListening(false);
+    hint.textContent = 'Este navegador no admite reconocimiento de voz. Abre este archivo en una versión actualizada de Google Chrome.';
+  });
+}
+
+window.addEventListener('pagehide', () => {
+  if (recognition && listening) {
+    try { recognition.abort(); } catch (error) {}
+  }
+});
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(err => {
+      console.log('No se pudo registrar el modo instalable:', err);
+    });
+  });
+}
+</script>
+\n</body>
+</html>
